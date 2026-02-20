@@ -1,7 +1,3 @@
-// ================================================
-// BACKEND EXPRESS - Brawl Stars API Proxy
-// ================================================
-
 const express = require('express');
 const cors = require('cors');
 const fetch = require('node-fetch');
@@ -9,35 +5,45 @@ const fetch = require('node-fetch');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// 🔑 REMPLACE PAR TON VRAI TOKEN API
 const API_TOKEN = process.env.API_TOKEN || 'TON_TOKEN_ICI';
 
-// CORS pour autoriser toutes les origines
 app.use(cors());
 app.use(express.json());
 
-// Route de test
-app.get('/', (req, res) => {
-  res.json({
-    status: 'OK',
-    message: 'Brawl Stars API Proxy is running!',
-    endpoints: {
-      player: '/player/:tag'
-    }
-  });
+// 🆕 NOUVELLE ROUTE : Afficher l'IP du serveur
+app.get('/', async (req, res) => {
+  try {
+    // Récupérer l'IP publique du serveur
+    const ipResponse = await fetch('https://api.ipify.org?format=json');
+    const ipData = await ipResponse.json();
+    
+    res.json({
+      status: 'OK',
+      message: 'Brawl Stars API Proxy is running!',
+      serverIP: ipData.ip,
+      endpoints: {
+        player: '/player/:tag'
+      },
+      instructions: 'Add this IP to your Brawl Stars API token on developer.brawlstars.com'
+    });
+  } catch (error) {
+    res.json({
+      status: 'OK',
+      message: 'Brawl Stars API Proxy is running!',
+      endpoints: {
+        player: '/player/:tag'
+      }
+    });
+  }
 });
 
-// Route pour récupérer les infos d'un joueur
 app.get('/player/:tag', async (req, res) => {
   try {
     let playerTag = req.params.tag.toUpperCase().trim();
-    
-    // Nettoyer le tag
     playerTag = playerTag.replace('#', '');
     
     console.log('🔍 Fetching player:', playerTag);
     
-    // Appeler l'API Brawl Stars
     const response = await fetch(
       `https://api.brawlstars.com/v1/players/%23${playerTag}`,
       {
@@ -67,7 +73,6 @@ app.get('/player/:tag', async (req, res) => {
   }
 });
 
-// Démarrer le serveur
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`🌐 Ready to accept requests!`);
