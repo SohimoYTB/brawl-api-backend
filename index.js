@@ -1,3 +1,7 @@
+// ================================================
+// BACKEND EXPRESS - Brawl Stars API Proxy
+// ================================================
+
 const express = require('express');
 const cors = require('cors');
 const fetch = require('node-fetch');
@@ -5,12 +9,17 @@ const fetch = require('node-fetch');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const API_TOKEN = process.env.API_TOKEN || 'TON_TOKEN_ICI';
+// 🔑 Le jeton se met UNIQUEMENT dans Render > Environment > API_TOKEN (jamais dans le code)
+const API_TOKEN = process.env.API_TOKEN;
+// Proxy RoyaleAPI : adresse fixe (45.79.218.79) à autoriser sur ta clé Brawl Stars.
+// Pour l'API officielle directe, mets BASE_URL = https://api.brawlstars.com/v1 dans Render.
+const BASE_URL = process.env.BASE_URL || 'https://bsproxy.royaleapi.dev/v1';
 
+// CORS pour autoriser toutes les origines
 app.use(cors());
 app.use(express.json());
 
-// 🆕 NOUVELLE ROUTE : Afficher l'IP du serveur
+// Route de test avec affichage de l'IP
 app.get('/', async (req, res) => {
   try {
     // Récupérer l'IP publique du serveur
@@ -37,15 +46,22 @@ app.get('/', async (req, res) => {
   }
 });
 
+// Route pour récupérer les infos d'un joueur
 app.get('/player/:tag', async (req, res) => {
   try {
     let playerTag = req.params.tag.toUpperCase().trim();
+    
+    // Nettoyer le tag
     playerTag = playerTag.replace('#', '');
     
+    if (!API_TOKEN) {
+      return res.status(500).json({ error: 'API_TOKEN manquant dans les variables Render' });
+    }
     console.log('🔍 Fetching player:', playerTag);
     
+    // Appeler l'API Brawl Stars
     const response = await fetch(
-      `https://api.brawlstars.com/v1/players/%23${playerTag}`,
+      `${BASE_URL}/players/%23${playerTag}`,
       {
         headers: {
           'Authorization': `Bearer ${API_TOKEN}`,
@@ -73,6 +89,7 @@ app.get('/player/:tag', async (req, res) => {
   }
 });
 
+// Démarrer le serveur
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`🌐 Ready to accept requests!`);
